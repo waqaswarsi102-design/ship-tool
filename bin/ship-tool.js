@@ -9,7 +9,7 @@ const {
   suggestRepoName,
   validateRepoName,
 } = require("../lib/ship-core");
-const { createReadme, hasReadme, openInEditor } = require("../lib/readme");
+const { generateReadmeWithOllama, hasReadme, OllamaNotRunningError } = require("../lib/readme");
 
 const colors = {
   reset: "\x1b[0m",
@@ -100,25 +100,29 @@ async function maybeCreateReadme(projectDir, rl, logger) {
     return;
   }
 
-  const shouldCreate = await askYesNo(rl, "No README.md found. Create one? (y/n)");
+  const shouldCreate = await askYesNo(
+    rl,
+    "No README.md found. Generate one with local AI (Ollama)? (y/n)"
+  );
 
   if (!shouldCreate) {
-    logger.onWarn("Skipping README.md creation");
+    logger.onWarn("Skipping README.md generation");
     return;
   }
 
-  const readmePath = createReadme(projectDir);
-  logger.onSuccess("Created README.md from detected project files");
+  logger.onStep("Generating README.md with Ollama (llama3)...");
 
-  const editor = openInEditor(readmePath);
-  logger.onStep(`Opened README.md in ${editor}`);
-  logger.onStep("Fill in the description, then continue");
-
-  await new Promise((resolve) => {
-    rl.question(`${paint("dim", "Press Enter when you're done editing README.md")}: `, () => {
-      resolve();
-    });
-  });
+  try {
+    const readmePath = await generateReadmeWithOllama(projectDir);
+    logger.onSuccess(`Created README.md at ${readmePath}`);
+  } catch (error) {
+    if (error instanceof OllamaNotRunningError || error.name === "OllamaNotRunningError") {
+      logError("Ollama is not running. Start it with: ollama serve");
+    } else {
+      logError(error.message || "Failed to generate README.md with Ollama");
+    }
+    logger.onWarn("Continuing without README.md");
+  }
 }
 
 function printPrerequisiteFailure(result) {
