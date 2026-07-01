@@ -1,0 +1,19 @@
+{
+  "name": "ship-tool",
+  "version": "1.0.0",
+  "description": "Publish local projects to GitHub in one command",
+  "bin": {
+    "ship-tool": "./bin/ship-tool.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "github",
+    "git",
+    "cli",
+    "publish",
+    "automation"
+  ],
+  "license": "MIT"
+}
